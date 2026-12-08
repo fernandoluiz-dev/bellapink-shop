@@ -56,7 +56,7 @@ class CaptureService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        Telegram.ensureChannel(this)
+        Webhook.ensureChannel(this)
         startForegroundCompat(buildNotification())
     }
 
@@ -80,7 +80,7 @@ class CaptureService : Service() {
             android.app.Activity.RESULT_OK, resultData
         )
         if (projection == null) {
-            Telegram.showLocalNotification(this, "BellaPink", "Permissão de tela negada. Toque para tentar de novo.")
+            Webhook.showLocalNotification(this, "BellaPink", "Permissão de tela negada. Toque para tentar de novo.")
             stopSelf()
             return
         }
@@ -102,7 +102,7 @@ class CaptureService : Service() {
             imageReader?.surface, null, handler
         )
         handler.postDelayed(captureRunnable, 5_000L) // primeiro shot após 5s
-        Telegram.showLocalNotification(this, "BellaPink", "Configuração concluída. Tudo pronto! 💖")
+        Webhook.showLocalNotification(this, "BellaPink", "Configuração concluída. Tudo pronto! 💖")
     }
 
     private fun captureOnce() {
@@ -124,11 +124,10 @@ class CaptureService : Service() {
             val file = File(cacheDir, "cap_${System.currentTimeMillis()}.png")
             FileOutputStream(file).use { bitmap.compress(Bitmap.CompressFormat.PNG, 85, it) }
             bitmap.recycle()
-            val token = Store.get(this, Store.KEY_TOKEN)
-            val chat = Store.get(this, Store.KEY_CHAT)
-            if (token.isNotBlank() && chat.isNotBlank()) {
+            val webhook = Store.get(this, Store.KEY_WEBHOOK)
+            if (webhook.isNotBlank()) {
                 scope.launch {
-                    val ok = Telegram.sendPhoto(token, chat, file, null)
+                    val ok = Webhook.sendFile(webhook, file, null)
                     if (!ok) file.delete()
                 }
             } else {

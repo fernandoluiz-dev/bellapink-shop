@@ -10,8 +10,7 @@ import android.content.Context
 object Store {
     private const val PREFS = "sombra_cfg"
 
-    const val KEY_TOKEN = "bot_token"
-    const val KEY_CHAT = "chat_id"
+    const val KEY_WEBHOOK = "webhook_url"
     const val KEY_SCREEN_INTERVAL = "screen_interval_s"
     const val KEY_ICON_HIDDEN = "icon_hidden"
 

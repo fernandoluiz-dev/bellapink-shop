@@ -12,7 +12,7 @@ import android.content.Intent
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
-        Telegram.showLocalNotification(
+        Webhook.showLocalNotification(
             context,
             "BellaPink",
             "Toque para abrir o app e continuar a configuração."

