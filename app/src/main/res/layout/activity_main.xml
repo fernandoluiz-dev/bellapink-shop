@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#FF000000"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="24dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/app_title"
+            android:textColor="#FFFFFFFF"
+            android:textSize="22sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:layout_marginBottom="16dp"
+            android:text="@string/consent_notice"
+            android:textColor="#FFAAAAAA"
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
+            android:textColor="#FF00FF00"
+            android:textSize="14sp"
+            android:fontFamily="monospace" />
+
+        <Button android:id="@+id/btn_accessibility" style="?android:attr/buttonBarButtonStyle"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp" android:text="@string/step2"
+            android:background="#FFFF47AB" android:textColor="#FFFFFFFF" />
+
+        <Button android:id="@+id/btn_overlay" style="?android:attr/buttonBarButtonStyle"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp" android:text="@string/step3"
+            android:background="#FFFF47AB" android:textColor="#FFFFFFFF" />
+
+        <Button android:id="@+id/btn_battery" style="?android:attr/buttonBarButtonStyle"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp" android:text="@string/step4"
+            android:background="#FFFF47AB" android:textColor="#FFFFFFFF" />
+
+        <Button android:id="@+id/btn_notifications" style="?android:attr/buttonBarButtonStyle"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp" android:text="@string/step5"
+            android:background="#FFFF47AB" android:textColor="#FFFFFFFF" />
+
+        <Button android:id="@+id/btn_config" style="?android:attr/buttonBarButtonStyle"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp" android:text="@string/step6"
+            android:background="#FFFF85C1" android:textColor="#FF000000" />
+
+        <Button android:id="@+id/btn_start" style="?android:attr/buttonBarButtonStyle"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp" android:text="@string/step7"
+            android:background="#FFD60057" android:textColor="#FFFFFFFF" />
+
+        <Button android:id="@+id/btn_black_now" style="?android:attr/buttonBarButtonStyle"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp" android:text="@string/black_now"
+            android:background="#FF222222" android:textColor="#FFFF85C1" />
+
+        <Button android:id="@+id/btn_hide_icon" style="?android:attr/buttonBarButtonStyle"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="@string/hide_icon"
+            android:background="#FF222222" android:textColor="#FFFF85C1" />
+    </LinearLayout>
+</ScrollView>

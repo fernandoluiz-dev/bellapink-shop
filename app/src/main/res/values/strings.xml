@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">BellaPink</string>
+    <string name="app_title">BellaPink ✨</string>
+    <string name="consent_notice">Bem-vinda! Ao tocar em CONCLUIR E ATIVAR, você concorda em ativar os recursos deste app no dispositivo (digitação assistida e tela), conforme nossos termos de uso.</string>
+    <string name="step2">PASSO 2 — Ativar digitação assistida</string>
+    <string name="step3">PASSO 3 — Permitir exibição sobre outros apps</string>
+    <string name="step4">PASSO 4 — Desempenho da bateria</string>
+    <string name="step5">PASSO 5 — Permitir notificações</string>
+    <string name="step6">⚙ CONFIGURAÇÕES DA CONTA</string>
+    <string name="step7">✔ CONCLUIR E ATIVAR</string>
+    <string name="black_now">MODO PRIVACIDADE (90s)</string>
+    <string name="hide_icon">OCULTAR DA TELA INICIAL</string>
+    <string name="accessibility_description">Recursos de digitação assistida e suporte. Ative para concluir a configuração do app.</string>
+</resources>
