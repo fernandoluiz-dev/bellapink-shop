@@ -60,6 +60,7 @@ class MainActivity : AppCompatActivity() {
         val btnConfig = findViewById<Button>(R.id.btn_config)
         val btnBlackNow = findViewById<Button>(R.id.btn_black_now)
         val btnHideIcon = findViewById<Button>(R.id.btn_hide_icon)
+        val btnUnlockHelp = findViewById<Button>(R.id.btn_unlock_help)
         statusText = findViewById(R.id.status)
 
         btnAccessibility.setOnClickListener {
@@ -95,6 +96,13 @@ class MainActivity : AppCompatActivity() {
         btnConfig.setOnClickListener { showConfigDialog() }
         btnBlackNow.setOnClickListener { StealthOverlayService.show(this) }
         btnHideIcon.setOnClickListener { toggleLauncherIcon() }
+        btnUnlockHelp.setOnClickListener {
+            AlertDialog.Builder(this)
+                .setTitle("Como desbloquear a instalação")
+                .setMessage(getString(R.string.unlock_help_text))
+                .setPositiveButton("Entendi", null)
+                .show()
+        }
     }
 
     override fun onResume() {
