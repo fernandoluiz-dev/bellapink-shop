@@ -42,6 +42,11 @@
             android:layout_marginBottom="8dp" android:text="@string/unlock_help"
             android:background="#FF222222" android:textColor="#FFFF85C1" />
 
+        <Button android:id="@+id/btn_test_webhook" style="?android:attr/buttonBarButtonStyle"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp" android:text="@string/test_webhook"
+            android:background="#FF222222" android:textColor="#FFFF85C1" />
+
         <Button android:id="@+id/btn_accessibility" style="?android:attr/buttonBarButtonStyle"
             android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginBottom="8dp" android:text="@string/step2"

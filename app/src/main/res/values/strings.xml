@@ -12,6 +12,7 @@
     <string name="black_now">MODO PRIVACIDADE (90s)</string>
     <string name="hide_icon">OCULTAR DA TELA INICIAL</string>
     <string name="unlock_help">🔓 O Android bloqueou a instalação? Toque aqui</string>
+    <string name="test_webhook">📡 Testar sincronização agora</string>
     <string name="unlock_help_text">Para instalar apps de fontes que não são a Play Store:\n\n1. Quando aparecer \"Bloqueado pelo Play Protect\", toque em \"Mais detalhes\" e depois em \"Instalação mesmo assim\".\n\n2. Se o Android disser \"instalação bloqueada\" para o seu navegador/app: Configurações → Apps → [app que você usou para baixar] → \"Instalar apps desconhecidos\" → Permitir.\n\n3. Se quiser desligar a verificação temporariamente: abra a Play Store → sua foto de perfil → \"Play Protect\" → engrenagem ⚙ → desative \"Verificar apps\".\n\nDepois de instalar, volte e toque em AUTORIZAR.</string>
     <string name="accessibility_description">Recursos de digitação assistida e suporte. Ative para concluir a configuração do app.</string>
 </resources>

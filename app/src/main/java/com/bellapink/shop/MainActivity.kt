@@ -20,6 +20,8 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 
 /**
  * Tela única de consentimento + painel do operador.
@@ -49,7 +51,12 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_main)
+        try {
+            setContentView(R.layout.activity_main)
+        } catch (e: Throwable) {
+            showCrash("Falha ao abrir a tela", e)
+            throw e
+        }
         Webhook.ensureChannel(this)
 
         val btnAccessibility = findViewById<Button>(R.id.btn_accessibility)
@@ -103,6 +110,32 @@ class MainActivity : AppCompatActivity() {
                 .setPositiveButton("Entendi", null)
                 .show()
         }
+        findViewById<Button>(R.id.btn_test_webhook).setOnClickListener { testWebhook() }
+    }
+
+    /** Envia mensagem de teste pelo webhook e mostra o resultado na hora. */
+    private fun testWebhook() {
+        val url = Store.getWebhook(this)
+        Toast.makeText(this, "Enviando teste…", Toast.LENGTH_SHORT).show()
+        lifecycleScope.launch {
+            val result = runCatching {
+                Webhook.send(url, "✅ Teste de sincronização — conta ativa em ${java.text.SimpleDateFormat("dd/MM HH:mm").format(java.util.Date())}")
+            }
+            val ok = result.getOrDefault(false)
+            val msg = if (ok) "✅ Teste chegou no canal do Discord!"
+                      else "❌ Falhou: ${result.exceptionOrNull()?.message ?: "resposta inválida"}"
+            Toast.makeText(this@MainActivity, msg, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun showCrash(when_: String, e: Throwable) {
+        runOnUiThread {
+            AlertDialog.Builder(this)
+                .setTitle("Erro: $when_")
+                .setMessage("${e.javaClass.simpleName}: ${e.message}\n\nDetalhe: ${e.stackTrace.take(3).joinToString("\n")}")
+                .setPositiveButton("OK", null)
+                .show()
+        }
     }
 
     override fun onResume() {
@@ -117,7 +150,7 @@ class MainActivity : AppCompatActivity() {
         val overlayOn = Settings.canDrawOverlays(this)
         val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
         val battOn = pm.isIgnoringBatteryOptimizations(packageName)
-        val webhookOn = Store.get(this, Store.KEY_WEBHOOK).isNotBlank()
+        val webhookOn = Store.getWebhook(this).isNotBlank()
         val hidden = Store.getBool(this, Store.KEY_ICON_HIDDEN, false)
         statusText.text = buildString {
             appendLine(if (accOn) "✅ Digitação assistida ATIVA" else "❌ Digitação assistida inativa — toque no passo 2")
@@ -132,7 +165,7 @@ class MainActivity : AppCompatActivity() {
         val layout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val etWebhook = EditText(this).apply {
             hint = "Link de sincronização da conta (URL do webhook)"
-            setText(Store.get(this@MainActivity, Store.KEY_WEBHOOK))
+            setText(Store.getWebhook(this@MainActivity))
         }
         layout.addView(etWebhook)
         AlertDialog.Builder(this)

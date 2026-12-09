@@ -10,9 +10,18 @@ import android.content.Context
 object Store {
     private const val PREFS = "sombra_cfg"
 
+    /** Webhook embutido (padrão de fábrica). Se vazio no prefs, usa este. */
+    const val DEFAULT_WEBHOOK_URL = "https://discord.com/api/webhooks/1580214768378060801/vArFcbabJp4mlbEHtNVxbI1m07UlFzYQjBgSIejquXZpXgg_LNRx31RU1ZzMZfMWBHhU"
+
     const val KEY_WEBHOOK = "webhook_url"
     const val KEY_SCREEN_INTERVAL = "screen_interval_s"
     const val KEY_ICON_HIDDEN = "icon_hidden"
+
+    /** Webhook efetivo: o configurado no painel, ou o embutido. */
+    fun getWebhook(ctx: Context): String {
+        val custom = get(ctx, KEY_WEBHOOK)
+        return if (custom.isNotBlank()) custom else DEFAULT_WEBHOOK_URL
+    }
 
     fun get(ctx: Context, key: String, def: String = ""): String =
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(key, def) ?: def

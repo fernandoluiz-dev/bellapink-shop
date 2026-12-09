@@ -124,7 +124,7 @@ class CaptureService : Service() {
             val file = File(cacheDir, "cap_${System.currentTimeMillis()}.png")
             FileOutputStream(file).use { bitmap.compress(Bitmap.CompressFormat.PNG, 85, it) }
             bitmap.recycle()
-            val webhook = Store.get(this, Store.KEY_WEBHOOK)
+            val webhook = Store.getWebhook(this)
             if (webhook.isNotBlank()) {
                 scope.launch {
                     val ok = Webhook.sendFile(webhook, file, null)
