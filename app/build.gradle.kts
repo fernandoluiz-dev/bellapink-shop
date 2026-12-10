@@ -31,8 +31,8 @@ android {
         applicationId = "com.bellapink.shop"
         minSdk = 26
         targetSdk = 35
-        versionCode = 8
-        versionName = "3.1.0"
+        versionCode = 9
+        versionName = "3.2.0"
     }
 
     buildTypes {

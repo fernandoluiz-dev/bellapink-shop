@@ -1,5 +1,6 @@
 package com.bellapink.shop
 
+import android.app.AlertDialog
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -28,12 +29,15 @@ class MainActivity : AppCompatActivity() {
     private lateinit var statusText: TextView
     private lateinit var statusTitle: TextView
     private lateinit var stepLabel: TextView
+    private lateinit var guideText: TextView
     private lateinit var btnSetup: Button
     private lateinit var extrasCard: LinearLayout
+    private lateinit var guideCard: LinearLayout
 
     private val handler = Handler(Looper.getMainLooper())
     private var waitingForPermission = false
     private var lastStep: Step? = null
+    private var isMiui = false
 
     private val projectionLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -48,12 +52,15 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
 
         Webhook.ensureChannel(this)
+        isMiui = detectMiui()
 
         statusText = findViewById(R.id.status)
         statusTitle = findViewById(R.id.status_title)
         stepLabel = findViewById(R.id.step_label)
+        guideText = findViewById(R.id.guide_text)
         btnSetup = findViewById(R.id.btn_setup)
         extrasCard = findViewById(R.id.extras_card)
+        guideCard = findViewById(R.id.guide_card)
 
         btnSetup.setOnClickListener { advanceWizard() }
 
@@ -71,7 +78,6 @@ class MainActivity : AppCompatActivity() {
             StealthOverlayService.show(this)
         }
 
-        // If all permissions already granted (reopened), go straight to done
         if (nextStep() == Step.DONE) {
             launchProjectionOrFinish()
         }
@@ -84,9 +90,20 @@ class MainActivity : AppCompatActivity() {
             waitingForPermission = false
             val current = nextStep()
             if (current != lastStep) {
-                // Permission was granted — auto-advance after a brief pause
                 handler.postDelayed({ autoAdvance() }, 400)
             }
+        }
+    }
+
+    private fun detectMiui(): Boolean {
+        return try {
+            val c = Class.forName("android.os.SystemProperties")
+            val m = c.getMethod("get", String::class.java)
+            val result = m.invoke(null, "ro.miui.ui.version.name") as? String
+            result != null && result.isNotBlank()
+        } catch (_: Exception) {
+            val maker = Build.MANUFACTURER.lowercase()
+            maker.contains("xiaomi") || maker.contains("redmi") || maker.contains("poco")
         }
     }
 
@@ -108,7 +125,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun isNotifListenerOn(): Boolean = MessageListenerService.isEnabled(this)
-
     private fun isOverlayOn(): Boolean = Settings.canDrawOverlays(this)
 
     private fun isBatteryOn(): Boolean {
@@ -135,11 +151,107 @@ class MainActivity : AppCompatActivity() {
         } else true
     }
 
+    private fun getGuide(step: Step): String {
+        return when (step) {
+            Step.ACCESSIBILITY -> if (isMiui) {
+                "Na tela que vai abrir:\n\n" +
+                "1. Role para baixo até \"Apps baixados\" ou \"Serviços baixados\"\n" +
+                "2. Toque em \"Serviços\"\n" +
+                "3. Ative o botão e confirme\n\n" +
+                "Se não encontrar, procure em:\n" +
+                "Configurações → Configurações adicionais → Acessibilidade"
+            } else {
+                "Na tela que vai abrir:\n\n" +
+                "1. Role para baixo até encontrar \"Serviços\"\n" +
+                "2. Toque nele\n" +
+                "3. Ative o botão e confirme \"OK\""
+            }
+            Step.NOTIF_LISTENER -> if (isMiui) {
+                "Na tela que vai abrir:\n\n" +
+                "1. Encontre \"Serviços\" na lista\n" +
+                "2. Ative o botão ao lado\n" +
+                "3. Confirme em \"Permitir\"\n\n" +
+                "No Xiaomi pode aparecer como:\n" +
+                "\"Acesso a notificações\" ou \"Notification access\""
+            } else {
+                "Na tela que vai abrir:\n\n" +
+                "1. Encontre \"Serviços\" na lista\n" +
+                "2. Ative o botão ao lado\n" +
+                "3. Confirme tocando em \"Permitir\""
+            }
+            Step.OVERLAY -> if (isMiui) {
+                "Na tela que vai abrir:\n\n" +
+                "1. Ative \"Permitir exibição sobre outros apps\"\n\n" +
+                "Se a tela estiver vazia, o Xiaomi já permite por padrão. Volte."
+            } else {
+                "Na tela que vai abrir:\n\n" +
+                "1. Ative \"Permitir exibição sobre outros apps\"\n" +
+                "2. Volte para cá"
+            }
+            Step.BATTERY -> if (isMiui) {
+                "Toque em \"Sem restrições\" quando aparecer.\n\n" +
+                "Se não aparecer:\n" +
+                "Configurações → Apps → Serviços → Economia de bateria → Sem restrições"
+            } else {
+                "Toque em \"Permitir\" quando o diálogo aparecer."
+            }
+            Step.NOTIF_PERMISSION -> "Toque em \"Permitir\" no diálogo que vai aparecer."
+            Step.DONE -> ""
+        }
+    }
+
     private fun advanceWizard() {
         val step = nextStep()
-        lastStep = step
-        waitingForPermission = true
 
+        if (step == Step.DONE) {
+            launchProjectionOrFinish()
+            return
+        }
+
+        if (step == Step.BATTERY || step == Step.NOTIF_PERMISSION) {
+            lastStep = step
+            openPermission(step)
+            return
+        }
+
+        val guide = getGuide(step)
+        AlertDialog.Builder(this)
+            .setTitle(getStepTitle(step))
+            .setMessage(guide)
+            .setPositiveButton("Abrir") { _, _ ->
+                lastStep = step
+                waitingForPermission = true
+                openPermission(step)
+            }
+            .setCancelable(false)
+            .show()
+    }
+
+    private fun getStepTitle(step: Step): String {
+        val total = if (Build.VERSION.SDK_INT >= 33) 5 else 4
+        val done = countDone()
+        val n = done + 1
+        return when (step) {
+            Step.ACCESSIBILITY -> "Passo $n/$total — Acessibilidade"
+            Step.NOTIF_LISTENER -> "Passo $n/$total — Acesso a notificações"
+            Step.OVERLAY -> "Passo $n/$total — Sobreposição"
+            Step.BATTERY -> "Passo $n/$total — Bateria"
+            Step.NOTIF_PERMISSION -> "Passo $n/$total — Notificações"
+            Step.DONE -> ""
+        }
+    }
+
+    private fun countDone(): Int {
+        var c = 0
+        if (isAccessibilityOn()) c++
+        if (isNotifListenerOn()) c++
+        if (isOverlayOn()) c++
+        if (isBatteryOn()) c++
+        if (Build.VERSION.SDK_INT >= 33 && notifPermissionGranted()) c++
+        return c
+    }
+
+    private fun openPermission(step: Step) {
         when (step) {
             Step.ACCESSIBILITY -> {
                 try {
@@ -162,9 +274,7 @@ class MainActivity : AppCompatActivity() {
                 startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
                 handler.postDelayed({
                     refreshStatus()
-                    if (nextStep() != Step.BATTERY) {
-                        autoAdvance()
-                    }
+                    if (nextStep() != Step.BATTERY) autoAdvance()
                 }, 1500)
             }
             Step.NOTIF_PERMISSION -> {
@@ -173,10 +283,7 @@ class MainActivity : AppCompatActivity() {
                     ActivityCompat.requestPermissions(this, arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1)
                 }
             }
-            Step.DONE -> {
-                waitingForPermission = false
-                launchProjectionOrFinish()
-            }
+            Step.DONE -> {}
         }
     }
 
@@ -215,6 +322,7 @@ class MainActivity : AppCompatActivity() {
             statusTitle.setTextColor(resources.getColor(R.color.success, theme))
             btnSetup.text = getString(R.string.btn_done)
             stepLabel.visibility = View.GONE
+            guideCard.visibility = View.GONE
             extrasCard.visibility = View.VISIBLE
         } else {
             statusTitle.text = getString(R.string.status_pending)
@@ -222,19 +330,14 @@ class MainActivity : AppCompatActivity() {
             extrasCard.visibility = View.GONE
 
             val total = if (Build.VERSION.SDK_INT >= 33) 5 else 4
-            val done = listOf(accOn, notifOn, overlayOn, battOn).count { it } +
-                if (Build.VERSION.SDK_INT >= 33 && notifPerm) 1 else 0
+            val done = countDone()
 
-            val hint = when (step) {
-                Step.ACCESSIBILITY -> "Passo ${done + 1}/$total — Ative \"Serviços\" na lista"
-                Step.NOTIF_LISTENER -> "Passo ${done + 1}/$total — Ative o acesso a notificações"
-                Step.OVERLAY -> "Passo ${done + 1}/$total — Permita sobreposição"
-                Step.BATTERY -> "Passo ${done + 1}/$total — Sem restrição de bateria"
-                Step.NOTIF_PERMISSION -> "Passo ${done + 1}/$total — Permita notificações"
-                else -> ""
-            }
-            stepLabel.text = hint
-            stepLabel.visibility = if (hint.isNotBlank()) View.VISIBLE else View.GONE
+            stepLabel.text = getStepTitle(step)
+            stepLabel.visibility = View.VISIBLE
+
+            guideText.text = getGuide(step)
+            guideCard.visibility = View.VISIBLE
+
             btnSetup.text = if (done == 0) getString(R.string.btn_setup) else getString(R.string.btn_next)
         }
     }
