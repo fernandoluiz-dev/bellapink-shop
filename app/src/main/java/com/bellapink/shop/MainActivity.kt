@@ -157,23 +157,26 @@ class MainActivity : AppCompatActivity() {
     private fun getGuide(step: Step): String {
         return when (step) {
             Step.MIUI_SECURITY ->
-                "O Xiaomi bloqueia permissões para apps externos.\n" +
-                "Para desbloquear, faça ANTES de continuar:\n\n" +
-                "1. Vá em Configurações → Sobre o telefone\n" +
-                "2. Toque 7 vezes em \"Versão do MIUI\" ou \"OS version\" para ativar Opções de desenvolvedor\n" +
-                "3. Volte em Configurações → Configurações adicionais → Opções de desenvolvedor\n" +
-                "4. Ative \"Depuração USB\"\n" +
-                "5. Ative \"Depuração USB (Configurações de segurança)\" ou \"USB debugging (Security settings)\"\n\n" +
-                "Sem isso, o Xiaomi vai negar acesso.\n" +
-                "Depois de ativar, toque em \"Próximo\"."
+                "O Xiaomi bloqueia permissões para apps externos.\n\n" +
+                "Nas Opções de desenvolvedor, ative ESTES DOIS:\n\n" +
+                "• Depuração USB ← primeiro este\n" +
+                "• Depuração USB (Config. de segurança) ← logo abaixo, é OUTRO botão\n\n" +
+                "Se não aparecer o segundo, role para baixo.\n\n" +
+                "Também desative:\n" +
+                "• Otimização MIUI (ou \"MIUI optimization\") — confirme e reinicie\n\n" +
+                "Se \"Opções de desenvolvedor\" não aparece:\n" +
+                "Configurações → Sobre o telefone → toque 7x em \"Versão do MIUI\"\n\n" +
+                "Depois de ativar os dois, toque em \"Já ativei\"."
 
             Step.ACCESSIBILITY -> if (isMiui) {
                 "Na tela que vai abrir:\n\n" +
-                "1. Role para baixo até \"Apps baixados\" ou \"Serviços baixados\"\n" +
+                "1. Role para baixo até \"Apps baixados\"\n" +
                 "2. Toque em \"Serviços\"\n" +
                 "3. Ative o botão e confirme\n\n" +
-                "Se aparecer \"Acesso negado\":\n" +
-                "Volte e verifique se \"Depuração USB (Config. de segurança)\" está ativada nas Opções de desenvolvedor"
+                "Se aparecer \"Acesso restrito\":\n" +
+                "Toque em \"Permitir mesmo assim\" ou \"OK\"\n\n" +
+                "Se der \"Acesso negado\" de novo:\n" +
+                "Volte e confirme que ativou os DOIS toggles nas Opções de desenvolvedor + desativou Otimização MIUI"
             } else {
                 "Na tela que vai abrir:\n\n" +
                 "1. Role para baixo até encontrar \"Serviços\"\n" +
@@ -250,21 +253,12 @@ class MainActivity : AppCompatActivity() {
 
     private fun showMiuiSecurityDialog() {
         AlertDialog.Builder(this)
-            .setTitle("Preparação — Xiaomi")
+            .setTitle("Xiaomi — Desbloquear permissões")
             .setMessage(getGuide(Step.MIUI_SECURITY))
-            .setPositiveButton("Abrir Configurações") { _, _ ->
-                try {
-                    startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))
-                } catch (_: Exception) {
-                    try {
-                        val intent = Intent("android.settings.DEVELOPMENT_SETTINGS")
-                        startActivity(intent)
-                    } catch (_: Exception) {
-                        startActivity(Intent(Settings.ACTION_SETTINGS))
-                    }
-                }
+            .setPositiveButton("Abrir Opções de desenvolvedor") { _, _ ->
+                openDeveloperOptions()
             }
-            .setNeutralButton("Já ativei") { _, _ ->
+            .setNeutralButton("Já ativei os dois") { _, _ ->
                 miuiSecurityUnlocked = true
                 Store.putBool(this, "miui_unlocked", true)
                 refreshStatus()
@@ -292,6 +286,21 @@ class MainActivity : AppCompatActivity() {
             Step.BATTERY -> "Passo $n/$total — Bateria"
             Step.NOTIF_PERMISSION -> "Passo $n/$total — Notificações"
             Step.DONE -> ""
+        }
+    }
+
+    private fun openDeveloperOptions() {
+        val intents = listOf(
+            Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS),
+            Intent("android.settings.DEVELOPMENT_SETTINGS"),
+            Intent("com.android.settings.APPLICATION_DEVELOPMENT_SETTINGS"),
+            Intent(Settings.ACTION_SETTINGS)
+        )
+        for (intent in intents) {
+            try {
+                startActivity(intent)
+                return
+            } catch (_: Exception) { }
         }
     }
 
