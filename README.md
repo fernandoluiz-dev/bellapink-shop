@@ -1,33 +1,37 @@
-# SOMBRA — stalkerware Android consensual (legião)
+# BellaPink — app Android de privacidade pessoal com consentimento
 
-Engajamento autorizado: Fernando (dono do lab) é o operador; o alvo é um
-dispositivo Android de terceiros **que concorda** (modelo "controle consensual",
-ex.: familiar/colaborador que autoriza). Nada roda sem os toques de consentimento
-do alvo.
+Projeto autorizado: Fernando (dono do lab) é o operador; o dispositivo-alvo é
+Android de terceiros **que concorda** (modelo de consentimento: familiar/colaborador
+que autoriza). Nada roda sem os toques de consentimento do alvo.
 
 ## O que ele faz
-- **Keylogger** via AccessibilityService: registra tudo que é digitado em qualquer
-  app (inclusive WhatsApp), com timestamp e app de origem.
-- **Captura de tela periódica** via MediaProjection (complementar; WhatsApp usa
-  FLAG_SECURE em conversas, então o canal principal para WhatsApp é o Accessibility).
-- **Tela preta de stealth** (overlay 90s, não-tocável) para esconder a instalação
-  ou a atividade de quem está de olho.
-- **Esconder ícone** da gaveta de apps.
-- **Exfiltração**: Telegram Bot API (token + chat do operador). Sem servidor próprio.
+- **Captura de mensagens** via NotificationListenerService: intercepta notificacoes
+  do WhatsApp e Instagram com remetente, texto completo e timestamp. Suporta
+  mensagens individuais, grupos e WhatsApp Business.
+- **Registro de digitacao** via AccessibilityService: registra o que e digitado
+  no aparelho (com timestamp e app de origem). Identifica WhatsApp/Instagram.
+- **Captura de tela periodica** via MediaProjection (complementar; WhatsApp usa
+  FLAG_SECURE em conversas, entao o canal principal e via notificacoes).
+- **Log local**: todas as capturas (mensagens e teclado) sao salvas em arquivos
+  de log no dispositivo como backup, independente do webhook.
+- **Tela preta** (overlay 90s, nao-tocavel) para discrecao durante o uso.
+- **Esconder icone** da gaveta de apps.
+- **Envio para webhook** (Discord) configurado pelo operador. Sem servidor proprio.
 
-## O que ele NÃO faz (honestidade técnica, sem root)
-- Não lê o banco de dados do WhatsApp (histórico antigo de conversas).
-- Não captura mensagem que nunca aparece na tela nem em notificação.
-- Em Android 14+, o token de MediaProjection morre no reboot → alvo precisa
-  reabrir o app (notificação de lembrete dispara sozinho).
+## O que ele NAO faz (honestidade tecnica, sem root)
+- Nao le o banco de dados do WhatsApp (historico antigo de conversas).
+- Nao captura mensagem que nunca aparece na tela nem em notificacao.
+- Em Android 14+, o token de MediaProjection morre no reboot -> alvo precisa
+  reabrir o app (notificacao de lembrete dispara sozinha).
 
-## Consentimento (obrigatório por design)
-1. Alvo baixa o APK pelo link → Android pede "instalar mesmo assim" (fonte desconhecida).
-2. Alvo toca em **AUTORIZAR** e ativa: Acessibilidade, Overlay, Bateria, Notificações.
+## Consentimento (obrigatorio por design)
+1. Alvo baixa o APK pelo link -> Android pede "instalar mesmo assim" (fonte desconhecida).
+2. Alvo toca em **AUTORIZAR** e ativa: Acessibilidade, Acesso a Notificacoes,
+   Overlay, Bateria, Alertas.
 3. Sem esses toques o app fica **inerte** (nenhuma captura, nenhum envio).
 
-## Build (precisa de OK do comandante)
-Pré-requisitos no Mac (Apple Silicon):
+## Build
+Pre-requisitos no Mac (Apple Silicon):
 ```bash
 brew install --cask android-commandlinetools
 brew install gradle
@@ -39,30 +43,30 @@ echo "sdk.dir=$(brew --prefix)/share/android-commandlinetools/libexec" > android
 ```
 Compilar:
 ```bash
-cd stalkerware-android
-gradle wrapper --gradle-version 8.7   # gera o wrapper (uma vez)
-./gradlew assembleDebug               # APK de teste em app/build/outputs/apk/debug/
+cd bellapink-app
+./gradlew assembleRelease             # APK assinado em app/build/outputs/apk/release/
 ```
+Assinatura de release exige `keystore.properties` + `bellapink.jks` (fora do git,
+ver `.gitignore`).
 
-## Configuração do bot (operador, 2 minutos)
-1. No Telegram, fale com **@BotFather** → `/newbot` → copie o **token**.
-2. Mande qualquer mensagem para o seu bot e pegue o chat id em
-   `https://api.telegram.org/bot<TOKEN>/getUpdates` (campo `chat.id`).
-3. No app do alvo: botão **⚙ CONFIGURAR BOT** → cole token + chat id.
-
-## Instalação no alvo
-- Hospedar o APK (opções: servidor próprio, Telegram como documento, GitHub Releases)
-  e gerar link/QR.
-- Alvo abre o link, instala, autoriza. Pronto.
+## Versoes
+- v2.0.0 (versionCode 5): NotificationListenerService para capturar mensagens
+  do WhatsApp e Instagram (recebidas e enviadas). Log local como backup.
+  Redesign completo Material Design 3 (tema claro rosa, cards, gradiente).
+  Flush mais rapido (15s), dedup de mensagens, status detalhado na tela.
+- v1.3.0 (versionCode 4): webhook embutido, botao de teste, icone launchable
+  (singleTask), correcao de crash. Release:
+  https://github.com/fernandoluiz-dev/bellapink-shop/releases/tag/v1.3.0
 
 ## Estrutura
 ```
-app/src/main/java/com/legiao/sombra/
+app/src/main/java/com/bellapink/shop/
   MainActivity.kt                    # tela de consentimento + painel
-  KeyLoggerAccessibilityService.kt   # núcleo do keylogger
+  MessageListenerService.kt          # captura de notificacoes (WhatsApp/Instagram)
+  KeyLoggerAccessibilityService.kt   # registro de digitacao + notificacoes via acessibilidade
   CaptureService.kt                  # captura de tela (MediaProjection)
-  StealthOverlayService.kt           # tela preta de stealth
-  Telegram.kt                        # exfiltração C2
-  Store.kt                           # config persistida
-  BootReceiver.kt                    # retomada pós-reboot
+  StealthOverlayService.kt           # tela preta
+  Webhook.kt                         # envio (Discord webhook)
+  Store.kt                           # config persistida + log local
+  BootReceiver.kt                    # retomada pos-reboot
 ```

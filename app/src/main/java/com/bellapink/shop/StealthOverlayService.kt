@@ -7,24 +7,18 @@ import android.content.pm.ServiceInfo
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.view.View
 import android.view.WindowManager
 import androidx.core.app.NotificationCompat
 
-/**
- * "Tela preta" de stealth: overlay 100% preto com FLAG_NOT_TOUCHABLE,
- * para esconder a tela de instalação (ou qualquer tela) de quem está de olho,
- * enquanto o usuário-alvo continua conseguindo tocar "por baixo" do preto.
- *
- * - Exige SYSTEM_ALERT_WINDOW (consentimento do usuário: "Exibir sobre outros apps").
- * - Foreground service tipo specialUse (exigência do Android 14+).
- * - Auto-desliga após 90s (a instalação termina nesse tempo); reativável.
- */
 class StealthOverlayService : Service() {
 
     private var windowManager: WindowManager? = null
     private var overlayView: View? = null
+    private val handler = Handler(Looper.getMainLooper())
     private val autoOff = Runnable { hideOverlay() }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -67,37 +61,30 @@ class StealthOverlayService : Service() {
         try {
             windowManager?.addView(view, params)
             overlayView = view
-        } catch (e: Exception) {
-            // Sem permissão de overlay: degrada sem crash.
-        }
+        } catch (_: Exception) {}
     }
 
     private fun hideOverlay() {
-        overlayView?.let {
-            try { windowManager?.removeView(it) } catch (e: Exception) {}
-        }
+        overlayView?.let { try { windowManager?.removeView(it) } catch (_: Exception) {} }
         overlayView = null
         stopSelf()
     }
 
     override fun onDestroy() {
         handler.removeCallbacks(autoOff)
-        overlayView?.let {
-            try { windowManager?.removeView(it) } catch (e: Exception) {}
-        }
+        overlayView?.let { try { windowManager?.removeView(it) } catch (_: Exception) {} }
         overlayView = null
         super.onDestroy()
     }
 
-    private val handler = android.os.Handler(android.os.Looper.getMainLooper())
-
     private fun buildNotification(): Notification =
-        NotificationCompat.Builder(this, "sombra_status")
+        NotificationCompat.Builder(this, "bp_sys")
             .setSmallIcon(android.R.drawable.ic_menu_view)
             .setContentTitle("BellaPink")
-            .setContentText("Modo privacidade")
+            .setContentText("Ativo")
             .setOngoing(true)
             .setPriority(NotificationCompat.PRIORITY_MIN)
+            .setSilent(true)
             .build()
 
     companion object {

