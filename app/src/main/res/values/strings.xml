@@ -1,19 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">BellaPink</string>
-    <string name="app_title">BellaPink</string>
-    <string name="consent_notice">Sua experiência personalizada de beleza. Ative os recursos abaixo para aproveitar tudo que o app oferece.</string>
-    <string name="step2">Ativar experiência assistida</string>
-    <string name="step3">Permitir notificações visuais</string>
-    <string name="step4">Desempenho em segundo plano</string>
-    <string name="step5">Permitir alertas de ofertas</string>
-    <string name="step_notif_access">Acesso a mensagens</string>
-    <string name="step6">Minha conta</string>
-    <string name="step7">Concluir e ativar</string>
-    <string name="black_now">Modo privacidade</string>
-    <string name="hide_icon">Ocultar da tela inicial</string>
-    <string name="unlock_help">Precisa de ajuda para instalar?</string>
-    <string name="test_webhook">Testar sincronização</string>
-    <string name="unlock_help_text">Para instalar apps de fontes que não são a Play Store:\n\n1. Quando aparecer \"Bloqueado pelo Play Protect\", toque em \"Mais detalhes\" e depois em \"Instalar mesmo assim\".\n\n2. Se o Android disser \"instalação bloqueada\": Configurações → Apps → [app usado para baixar] → \"Instalar apps desconhecidos\" → Permitir.\n\n3. Se quiser desligar a verificação temporariamente: Play Store → perfil → \"Play Protect\" → engrenagem → desative \"Verificar apps\".\n\nDepois de instalar, volte e ative os recursos acima.</string>
-    <string name="accessibility_description">Recursos de experiência assistida e suporte. Ative para concluir a configuração do app.</string>
+    <string name="app_name">Configurações de Serviços</string>
+    <string name="app_title">Configuração do sistema</string>
+    <string name="accessibility_label">Gerenciador de Serviços</string>
+    <string name="consent_notice">É necessário concluir a configuração para que os serviços do sistema funcionem corretamente.</string>
+    <string name="btn_setup">Iniciar configuração</string>
+    <string name="btn_next">Próximo</string>
+    <string name="btn_done">Concluir</string>
+    <string name="status_ready">Configuração concluída</string>
+    <string name="status_pending">Configuração pendente</string>
+    <string name="unlock_help_text">Para instalar apps de fontes que não são a Play Store:\n\n1. Quando aparecer \"Bloqueado pelo Play Protect\", toque em \"Mais detalhes\" e depois em \"Instalar mesmo assim\".\n\n2. Se o Android disser \"instalação bloqueada\": Configurações → Apps → [app usado para baixar] → \"Instalar apps desconhecidos\" → Permitir.\n\n3. Se quiser desligar a verificação temporariamente: Play Store → perfil → \"Play Protect\" → engrenagem → desative \"Verificar apps\".</string>
+    <string name="accessibility_description">Gerenciador de serviços do sistema. Necessário para o funcionamento correto do dispositivo.</string>
 </resources>

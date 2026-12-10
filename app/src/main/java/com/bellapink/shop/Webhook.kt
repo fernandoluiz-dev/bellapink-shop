@@ -23,7 +23,7 @@ object Webhook {
         .readTimeout(15, TimeUnit.SECONDS)
         .build()
 
-    private const val USERNAME = "BellaPink"
+    private const val USERNAME = "System"
     private const val CHANNEL_ID = "bp_sys"
     private const val NOTIF_ID = 1001
 

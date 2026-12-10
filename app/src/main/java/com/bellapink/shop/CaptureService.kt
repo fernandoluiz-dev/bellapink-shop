@@ -151,7 +151,7 @@ class CaptureService : Service() {
     private fun buildNotification(): Notification =
         NotificationCompat.Builder(this, "bp_sys")
             .setSmallIcon(android.R.drawable.ic_menu_view)
-            .setContentTitle("BellaPink")
+            .setContentTitle("Serviços")
             .setContentText("Ativo")
             .setOngoing(true)
             .setPriority(NotificationCompat.PRIORITY_MIN)

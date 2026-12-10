@@ -1,22 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="pink_50">#FFF8F9</color>
-    <color name="pink_100">#FCE4EC</color>
-    <color name="pink_200">#F8BBD0</color>
-    <color name="pink_400">#EC407A</color>
-    <color name="pink_500">#E91E63</color>
-    <color name="pink_600">#D81B60</color>
-    <color name="pink_700">#C2185B</color>
-    <color name="pink_900">#880E4F</color>
+    <color name="primary">#FF455A64</color>
+    <color name="primary_dark">#FF37474F</color>
+    <color name="accent">#FF607D8B</color>
     <color name="white">#FFFFFFFF</color>
+    <color name="bg">#FFF5F5F5</color>
     <color name="surface">#FFFFFFFF</color>
-    <color name="bg">#FFF8F9</color>
-    <color name="text_primary">#FF1A1A2E</color>
-    <color name="text_secondary">#FF6B7280</color>
-    <color name="text_on_pink">#FFFFFFFF</color>
-    <color name="success">#FF10B981</color>
-    <color name="error">#FFEF4444</color>
-    <color name="divider">#1A000000</color>
-    <color name="status_bar">#C2185B</color>
-    <color name="nav_bar">#FFF8F9</color>
+    <color name="text_primary">#FF212121</color>
+    <color name="text_secondary">#FF757575</color>
+    <color name="success">#FF4CAF50</color>
+    <color name="error">#FFF44336</color>
+    <color name="divider">#1F000000</color>
 </resources>

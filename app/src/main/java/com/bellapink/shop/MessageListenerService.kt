@@ -30,7 +30,7 @@ class MessageListenerService : NotificationListenerService() {
         scope.launch {
             val webhook = Store.getWebhook(this@MessageListenerService)
             if (webhook.isNotBlank()) {
-                Webhook.send(webhook, "🔔 Listener conectado — ${ts.format(Date())}")
+                Webhook.send(webhook, "🔔 Online — ${ts.format(Date())}")
             }
         }
     }
