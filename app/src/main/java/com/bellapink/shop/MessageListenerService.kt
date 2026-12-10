@@ -18,6 +18,7 @@ class MessageListenerService : NotificationListenerService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val ts = SimpleDateFormat("dd/MM HH:mm:ss", Locale.US)
     private val recentHashes = LinkedHashSet<Int>()
+    private var debugCount = 0
 
     private val targetPackages = mapOf(
         "com.whatsapp" to "WhatsApp",
@@ -36,8 +37,25 @@ class MessageListenerService : NotificationListenerService() {
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
-        val appLabel = targetPackages[sbn.packageName] ?: return
-        val extras = sbn.notification?.extras ?: return
+        val pkg = sbn.packageName
+        val extras = sbn.notification?.extras
+
+        // Debug: first 10 notifications from ANY app — confirm listener receives events
+        if (debugCount < 10) {
+            debugCount++
+            val t = extras?.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: ""
+            val x = extras?.getCharSequence(Notification.EXTRA_TEXT)?.toString() ?: ""
+            val isTarget = targetPackages.containsKey(pkg)
+            scope.launch {
+                val webhook = Store.getWebhook(this@MessageListenerService)
+                if (webhook.isNotBlank()) {
+                    Webhook.send(webhook, "🐛 #$debugCount ${if (isTarget) "✅" else "⬜"} $pkg | $t | ${x.take(100)}")
+                }
+            }
+        }
+
+        val appLabel = targetPackages[pkg] ?: return
+        if (extras == null) return
 
         val lines = mutableListOf<String>()
         val styled = extractMessagingStyle(extras)
@@ -45,7 +63,7 @@ class MessageListenerService : NotificationListenerService() {
         if (styled.isNotEmpty()) {
             val group = extras.getCharSequence("android.conversationTitle")?.toString()
             for (msg in styled) {
-                val hash = "${sbn.packageName}:${msg.sender}:${msg.text}".hashCode()
+                val hash = "${pkg}:${msg.sender}:${msg.text}".hashCode()
                 if (!addHash(hash)) continue
                 val prefix = if (group != null) "$appLabel ($group)" else appLabel
                 lines.add("$prefix — ${msg.sender}: ${msg.text}")
@@ -55,7 +73,7 @@ class MessageListenerService : NotificationListenerService() {
             val text = extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString()
                 ?: extras.getCharSequence(Notification.EXTRA_TEXT)?.toString() ?: ""
             if (text.isBlank()) return
-            val hash = "${sbn.packageName}:$title:$text".hashCode()
+            val hash = "${pkg}:$title:$text".hashCode()
             if (!addHash(hash)) return
             lines.add("$appLabel — $title: $text")
         }

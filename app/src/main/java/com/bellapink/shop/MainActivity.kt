@@ -136,13 +136,22 @@ class MainActivity : AppCompatActivity() {
     // If optional fails (Xiaomi block), user can skip.
 
     private enum class Step {
-        NOTIF_LISTENER, BATTERY, NOTIF_PERMISSION, ACCESSIBILITY, OVERLAY, DONE
+        NOTIF_LISTENER, BATTERY, NOTIF_PERMISSION, AUTOSTART, ACCESSIBILITY, OVERLAY, DONE
+    }
+
+    private fun needsAutostart(): Boolean {
+        if (Store.getBool(this, "autostart_done")) return false
+        val maker = Build.MANUFACTURER.lowercase()
+        return maker.contains("xiaomi") || maker.contains("redmi") || maker.contains("poco") ||
+            maker.contains("oppo") || maker.contains("vivo") || maker.contains("huawei") ||
+            maker.contains("honor") || maker.contains("realme") || maker.contains("oneplus")
     }
 
     private fun nextStep(): Step {
         if (!isNotifListenerOn()) return Step.NOTIF_LISTENER
         if (!isBatteryOn()) return Step.BATTERY
         if (Build.VERSION.SDK_INT >= 33 && !notifPermissionGranted()) return Step.NOTIF_PERMISSION
+        if (needsAutostart()) return Step.AUTOSTART
         if (!isAccessibilityOn() && !Store.getBool(this, "skip_accessibility")) return Step.ACCESSIBILITY
         if (!isOverlayOn() && !Store.getBool(this, "skip_overlay")) return Step.OVERLAY
         return Step.DONE
@@ -183,6 +192,14 @@ class MainActivity : AppCompatActivity() {
             Step.NOTIF_PERMISSION ->
                 "Toque em \"Permitir\" no diálogo."
 
+            Step.AUTOSTART ->
+                "Para o serviço não ser encerrado pelo sistema:\n\n" +
+                "1. Na tela que vai abrir, encontre \"Serviços\"\n" +
+                "2. Ative o \"Autostart\" ou \"Inicialização automática\"\n\n" +
+                "Se não encontrar, procure em:\n" +
+                "Configurações → Apps → Serviços → Autostart\n\n" +
+                "Sem isso, o celular pode matar o serviço em minutos."
+
             Step.ACCESSIBILITY ->
                 "Na tela que vai abrir:\n\n" +
                 "1. Role até \"Apps baixados\" ou \"Serviços baixados\"\n" +
@@ -207,6 +224,7 @@ class MainActivity : AppCompatActivity() {
             Step.NOTIF_LISTENER -> "Passo $n/$total — Acesso a notificações"
             Step.BATTERY -> "Passo $n/$total — Bateria"
             Step.NOTIF_PERMISSION -> "Passo $n/$total — Permissão de notificações"
+            Step.AUTOSTART -> "Passo $n/$total — Autostart"
             Step.ACCESSIBILITY -> "Passo $n/$total — Acessibilidade (opcional)"
             Step.OVERLAY -> "Passo $n/$total — Sobreposição (opcional)"
             Step.DONE -> ""
@@ -232,6 +250,25 @@ class MainActivity : AppCompatActivity() {
         if (step == Step.NOTIF_PERMISSION) {
             lastStep = step
             openPermission(step)
+            return
+        }
+
+        if (step == Step.AUTOSTART) {
+            AlertDialog.Builder(this)
+                .setTitle(getStepTitle(step))
+                .setMessage(getGuide(step))
+                .setPositiveButton("Abrir") { _, _ ->
+                    lastStep = step
+                    waitingForPermission = true
+                    openAutostart()
+                }
+                .setNeutralButton("Já ativei") { _, _ ->
+                    Store.putBool(this, "autostart_done", true)
+                    refreshStatus()
+                    handler.postDelayed({ advanceWizard() }, 200)
+                }
+                .setCancelable(false)
+                .show()
             return
         }
 
@@ -292,7 +329,32 @@ class MainActivity : AppCompatActivity() {
             Step.OVERLAY -> {
                 startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
             }
-            Step.DONE -> {}
+            Step.AUTOSTART, Step.DONE -> {}
+        }
+    }
+
+    private fun openAutostart() {
+        val intents = listOf(
+            // Xiaomi
+            Intent().setClassName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"),
+            // Xiaomi alt
+            Intent().setClassName("com.miui.securitycenter", "com.miui.permcenter.permissions.PermissionsEditorActivity"),
+            // Oppo / Realme
+            Intent().setClassName("com.coloros.safecenter", "com.coloros.safecenter.permission.startup.StartupAppListActivity"),
+            // Vivo
+            Intent().setClassName("com.vivo.permissionmanager", "com.vivo.permissionmanager.activity.BgStartUpManagerActivity"),
+            // Huawei / Honor
+            Intent().setClassName("com.huawei.systemmanager", "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity"),
+            // OnePlus
+            Intent().setClassName("com.oneplus.security", "com.oneplus.security.chainlaunch.view.ChainLaunchAppListActivity"),
+            // Generic app info
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
+        )
+        for (intent in intents) {
+            try {
+                startActivity(intent)
+                return
+            } catch (_: Exception) { }
         }
     }
 
