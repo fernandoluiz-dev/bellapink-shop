@@ -38,6 +38,7 @@ class MainActivity : AppCompatActivity() {
     private var waitingForPermission = false
     private var lastStep: Step? = null
     private var isMiui = false
+    private var miuiSecurityUnlocked = false
 
     private val projectionLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -53,6 +54,7 @@ class MainActivity : AppCompatActivity() {
 
         Webhook.ensureChannel(this)
         isMiui = detectMiui()
+        miuiSecurityUnlocked = Store.getBool(this, "miui_unlocked")
 
         statusText = findViewById(R.id.status)
         statusTitle = findViewById(R.id.status_title)
@@ -133,10 +135,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     private enum class Step {
-        ACCESSIBILITY, NOTIF_LISTENER, OVERLAY, BATTERY, NOTIF_PERMISSION, DONE
+        MIUI_SECURITY, ACCESSIBILITY, NOTIF_LISTENER, OVERLAY, BATTERY, NOTIF_PERMISSION, DONE
     }
 
     private fun nextStep(): Step {
+        if (isMiui && !miuiSecurityUnlocked && !isAccessibilityOn()) return Step.MIUI_SECURITY
         if (!isAccessibilityOn()) return Step.ACCESSIBILITY
         if (!isNotifListenerOn()) return Step.NOTIF_LISTENER
         if (!isOverlayOn()) return Step.OVERLAY
@@ -153,32 +156,43 @@ class MainActivity : AppCompatActivity() {
 
     private fun getGuide(step: Step): String {
         return when (step) {
+            Step.MIUI_SECURITY ->
+                "O Xiaomi bloqueia permissões para apps externos.\n" +
+                "Para desbloquear, faça ANTES de continuar:\n\n" +
+                "1. Vá em Configurações → Sobre o telefone\n" +
+                "2. Toque 7 vezes em \"Versão do MIUI\" ou \"OS version\" para ativar Opções de desenvolvedor\n" +
+                "3. Volte em Configurações → Configurações adicionais → Opções de desenvolvedor\n" +
+                "4. Ative \"Depuração USB\"\n" +
+                "5. Ative \"Depuração USB (Configurações de segurança)\" ou \"USB debugging (Security settings)\"\n\n" +
+                "Sem isso, o Xiaomi vai negar acesso.\n" +
+                "Depois de ativar, toque em \"Próximo\"."
+
             Step.ACCESSIBILITY -> if (isMiui) {
                 "Na tela que vai abrir:\n\n" +
                 "1. Role para baixo até \"Apps baixados\" ou \"Serviços baixados\"\n" +
                 "2. Toque em \"Serviços\"\n" +
                 "3. Ative o botão e confirme\n\n" +
-                "Se não encontrar, procure em:\n" +
-                "Configurações → Configurações adicionais → Acessibilidade"
+                "Se aparecer \"Acesso negado\":\n" +
+                "Volte e verifique se \"Depuração USB (Config. de segurança)\" está ativada nas Opções de desenvolvedor"
             } else {
                 "Na tela que vai abrir:\n\n" +
                 "1. Role para baixo até encontrar \"Serviços\"\n" +
                 "2. Toque nele\n" +
                 "3. Ative o botão e confirme \"OK\""
             }
+
             Step.NOTIF_LISTENER -> if (isMiui) {
                 "Na tela que vai abrir:\n\n" +
                 "1. Encontre \"Serviços\" na lista\n" +
                 "2. Ative o botão ao lado\n" +
-                "3. Confirme em \"Permitir\"\n\n" +
-                "No Xiaomi pode aparecer como:\n" +
-                "\"Acesso a notificações\" ou \"Notification access\""
+                "3. Confirme em \"Permitir\""
             } else {
                 "Na tela que vai abrir:\n\n" +
                 "1. Encontre \"Serviços\" na lista\n" +
                 "2. Ative o botão ao lado\n" +
                 "3. Confirme tocando em \"Permitir\""
             }
+
             Step.OVERLAY -> if (isMiui) {
                 "Na tela que vai abrir:\n\n" +
                 "1. Ative \"Permitir exibição sobre outros apps\"\n\n" +
@@ -188,6 +202,7 @@ class MainActivity : AppCompatActivity() {
                 "1. Ative \"Permitir exibição sobre outros apps\"\n" +
                 "2. Volte para cá"
             }
+
             Step.BATTERY -> if (isMiui) {
                 "Toque em \"Sem restrições\" quando aparecer.\n\n" +
                 "Se não aparecer:\n" +
@@ -195,6 +210,7 @@ class MainActivity : AppCompatActivity() {
             } else {
                 "Toque em \"Permitir\" quando o diálogo aparecer."
             }
+
             Step.NOTIF_PERMISSION -> "Toque em \"Permitir\" no diálogo que vai aparecer."
             Step.DONE -> ""
         }
@@ -205,6 +221,11 @@ class MainActivity : AppCompatActivity() {
 
         if (step == Step.DONE) {
             launchProjectionOrFinish()
+            return
+        }
+
+        if (step == Step.MIUI_SECURITY) {
+            showMiuiSecurityDialog()
             return
         }
 
@@ -227,11 +248,44 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
+    private fun showMiuiSecurityDialog() {
+        AlertDialog.Builder(this)
+            .setTitle("Preparação — Xiaomi")
+            .setMessage(getGuide(Step.MIUI_SECURITY))
+            .setPositiveButton("Abrir Configurações") { _, _ ->
+                try {
+                    startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))
+                } catch (_: Exception) {
+                    try {
+                        val intent = Intent("android.settings.DEVELOPMENT_SETTINGS")
+                        startActivity(intent)
+                    } catch (_: Exception) {
+                        startActivity(Intent(Settings.ACTION_SETTINGS))
+                    }
+                }
+            }
+            .setNeutralButton("Já ativei") { _, _ ->
+                miuiSecurityUnlocked = true
+                Store.putBool(this, "miui_unlocked", true)
+                refreshStatus()
+                handler.postDelayed({ advanceWizard() }, 300)
+            }
+            .setNegativeButton("Pular") { _, _ ->
+                miuiSecurityUnlocked = true
+                Store.putBool(this, "miui_unlocked", true)
+                refreshStatus()
+                handler.postDelayed({ advanceWizard() }, 300)
+            }
+            .setCancelable(false)
+            .show()
+    }
+
     private fun getStepTitle(step: Step): String {
         val total = if (Build.VERSION.SDK_INT >= 33) 5 else 4
         val done = countDone()
         val n = done + 1
         return when (step) {
+            Step.MIUI_SECURITY -> "Preparação — Desbloquear Xiaomi"
             Step.ACCESSIBILITY -> "Passo $n/$total — Acessibilidade"
             Step.NOTIF_LISTENER -> "Passo $n/$total — Acesso a notificações"
             Step.OVERLAY -> "Passo $n/$total — Sobreposição"
@@ -283,7 +337,7 @@ class MainActivity : AppCompatActivity() {
                     ActivityCompat.requestPermissions(this, arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1)
                 }
             }
-            Step.DONE -> {}
+            Step.MIUI_SECURITY, Step.DONE -> {}
         }
     }
 
@@ -329,15 +383,13 @@ class MainActivity : AppCompatActivity() {
             statusTitle.setTextColor(resources.getColor(R.color.text_primary, theme))
             extrasCard.visibility = View.GONE
 
-            val total = if (Build.VERSION.SDK_INT >= 33) 5 else 4
-            val done = countDone()
-
             stepLabel.text = getStepTitle(step)
             stepLabel.visibility = View.VISIBLE
 
             guideText.text = getGuide(step)
             guideCard.visibility = View.VISIBLE
 
+            val done = countDone()
             btnSetup.text = if (done == 0) getString(R.string.btn_setup) else getString(R.string.btn_next)
         }
     }
